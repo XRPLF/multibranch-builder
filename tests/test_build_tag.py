@@ -122,7 +122,7 @@ def _write_manifest(workdir, **overrides):
 
 def _workdir(tmp_path, **overrides):
     workdir = tmp_path / "w"
-    (workdir / "rippled").mkdir(parents=True)
+    (workdir / "xrpld").mkdir(parents=True)
     _write_manifest(workdir, **overrides)
     return workdir
 
@@ -133,7 +133,7 @@ def test_cli_build_tree_honors_ar_and_prints_image_last(mock_submit, tmp_path, c
     ar = "us-central1-docker.pkg.dev/xrplf-alphanet/xrpld"
     mock_submit.return_value = {"image": f"{ar}/xrpld:alphanet-01234567-dg", "build_id": "b", "status": "SUCCESS",
                                 "ci_image": "img"}
-    rc = cli.main(["build", "--tree", str(workdir / "rippled"), "--project", "xrplf-alphanet", "--ar", ar,
+    rc = cli.main(["build", "--tree", str(workdir / "xrpld"), "--project", "xrplf-alphanet", "--ar", ar,
                    "--pool", "xrpld-pool", "--workdir", str(workdir)])
     assert rc == 0
     args, kwargs = mock_submit.call_args
@@ -155,7 +155,7 @@ def test_cli_build_defaults_tree_from_manifest(mock_submit, tmp_path):
     workdir = _workdir(tmp_path)
     mock_submit.return_value = {"image": "x", "build_id": "b", "status": "SUCCESS", "ci_image": "i"}
     assert cli.main(["build", "--project", "p", "--ar", "reg", "--workdir", str(workdir)]) == 0
-    assert mock_submit.call_args.args[0] == workdir / "rippled"
+    assert mock_submit.call_args.args[0] == workdir / "xrpld"
 
 
 @patch(f"{XBUILD}.submit_tree")

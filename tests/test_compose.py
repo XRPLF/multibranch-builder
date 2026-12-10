@@ -68,10 +68,10 @@ def test_compose_clean_and_resolved(upstream, tmp_path):
     assert manifest.branches[0].sha == git(upstream, "rev-parse", "feat/clean")
     assert manifest.branches[1].rebase is True
     assert manifest.target == "Transia-RnD/rippled@alphanet"
-    assert (manifest.kind, manifest.tree_dir) == ("xrpld", "rippled")
+    assert (manifest.kind, manifest.tree_dir) == ("xrpld", "xrpld")
     assert manifest.options == {"force_supported": "ON"}
     assert manifest.prepared == {}
-    tree = work / "rippled"
+    tree = work / "xrpld"
     assert manifest.composed_sha == git(tree, "rev-parse", "HEAD")
     assert (tree / "clean.txt").read_text() == "clean\n"
     assert (tree / "a.txt").read_text() == "theirs\n"
@@ -97,7 +97,7 @@ def test_compose_conflict_writes_manifest_then_raises(upstream, tmp_path):
     manifest = Manifest.load(work / "manifest.json")
     assert [b.outcome for b in manifest.branches] == ["conflict", "merged"]
     assert manifest.failed == ["XRPLF/xrpld@feat/conflict"]
-    assert git(work / "rippled", "status", "--porcelain") == ""
+    assert git(work / "xrpld", "status", "--porcelain") == ""
 
 
 def test_compose_up_to_date_branch(upstream, tmp_path):
@@ -111,7 +111,7 @@ def test_compose_accepts_relative_workdir(upstream, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     manifest = compose(_config(BranchEntry("XRPLF", "xrpld", "feat/clean")), "work",
                        kind=XRPLD, options={}, resolver=lambda cwd, b, d: False)
-    assert (tmp_path / "work" / "rippled" / "clean.txt").exists()
+    assert (tmp_path / "work" / "xrpld" / "clean.txt").exists()
     assert not (tmp_path / "work" / "work").exists()
     assert manifest.branches[0].outcome == "merged"
 
@@ -193,8 +193,8 @@ def test_rerere_resolutions_survive_a_recompose(upstream, tmp_path):
 
     second = compose(_config(*branches), work, kind=XRPLD, options={}, resolver=never)
     assert [b.outcome for b in second.branches] == ["ai-resolved"]
-    assert (work / "rippled" / "a.txt").read_text() == "theirs\n"
-    assert git(work / "rippled", "status", "--porcelain") == ""
+    assert (work / "xrpld" / "a.txt").read_text() == "theirs\n"
+    assert git(work / "xrpld", "status", "--porcelain") == ""
 
 
 def test_compose_passes_options_to_configure_merge(upstream, tmp_path):
@@ -220,7 +220,7 @@ def test_compose_default_resolver_takes_budget_and_pinned_from_options(upstream,
         {"guide_path": XRPLD.merge_guide, "budget_usd": 25.0, "pinned": True},
         {"guide_path": XRPLD.merge_guide, "budget_usd": 5.0, "pinned": False},
     ]
-    assert git(tmp_path / "pinned" / "rippled", "config", "merge.xrplregistry.driver").endswith(
+    assert git(tmp_path / "pinned" / "xrpld", "config", "merge.xrplregistry.driver").endswith(
         "--no-renumber %O %A %B %P")
-    assert git(tmp_path / "default" / "rippled", "config", "merge.xrplregistry.driver").endswith(
+    assert git(tmp_path / "default" / "xrpld", "config", "merge.xrplregistry.driver").endswith(
         "registry_merge.py %O %A %B %P")

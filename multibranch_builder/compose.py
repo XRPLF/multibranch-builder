@@ -39,7 +39,7 @@ class Manifest:
     branches: list[BranchOutcome] = field(default_factory=list)
     composed_sha: str = ""
     kind: str = "xrpld"
-    tree_dir: str = "rippled"
+    tree_dir: str = "xrpld"
     target: str | None = None
     options: dict = field(default_factory=dict)
     prepared: dict = field(default_factory=dict)
