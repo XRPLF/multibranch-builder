@@ -117,12 +117,12 @@ def test_push_signs_commits_trailer_and_force_pushes_with_lease(mock_gp, tmp_pat
     mock_gp.commit_all.return_value = "e" * 40
     rc = cli.main(_push_args(tmp_path))
     assert rc == 0
-    mock_gp.setup_signing.assert_called_once_with(str(tmp_path / "rippled"))
+    mock_gp.setup_signing.assert_called_once_with(str(tmp_path / "xrpld"))
     tree, message = mock_gp.commit_all.call_args.args
     assert mock_gp.commit_all.call_args.kwargs == {"include_untracked": False, "allow_empty": True}
     assert message.startswith("compose: alphanet from XRPLF/xrpld@develop @ bbbbbbbb (1 branches)\n\n")
     assert message.endswith(manifest.trailer())
-    mock_gp.push.assert_called_once_with(str(tmp_path / "rippled"), "Transia-RnD", "rippled", "alphanet", force=True,
+    mock_gp.push.assert_called_once_with(str(tmp_path / "xrpld"), "Transia-RnD", "rippled", "alphanet", force=True,
                                          operator=False)
     assert capsys.readouterr().out.strip() == f"pushed {'e' * 40} -> Transia-RnD/rippled@alphanet"
 
@@ -161,7 +161,7 @@ def test_kinds_lists_xrpld(capsys):
     assert cli.main(["kinds"]) == 0
     out = capsys.readouterr().out
     assert out.splitlines()[0] == "xrpld"
-    assert "tree_dir        rippled" in out
+    assert "tree_dir        xrpld" in out
     assert "option   force_supported" in out
     with pytest.raises(SystemExit, match="unknown kind"):
         cli.main(["kinds", "--kind", "nope"])
@@ -180,7 +180,7 @@ def test_push_operator_signs_and_pushes_as_the_operator(mock_gp, tmp_path):
     mock_gp.commit_all.return_value = "e" * 40
     rc = cli.main(_push_args(tmp_path, "--operator"))
     assert rc == 0
-    mock_gp.setup_operator_signing.assert_called_once_with(str(tmp_path / "rippled"))
+    mock_gp.setup_operator_signing.assert_called_once_with(str(tmp_path / "xrpld"))
     mock_gp.setup_signing.assert_not_called()
-    mock_gp.push.assert_called_once_with(str(tmp_path / "rippled"), "Transia-RnD", "rippled", "alphanet", force=True,
+    mock_gp.push.assert_called_once_with(str(tmp_path / "xrpld"), "Transia-RnD", "rippled", "alphanet", force=True,
                                          operator=True)

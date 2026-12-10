@@ -46,7 +46,7 @@ def _git_config(tree: str, key: str, value: str) -> None:
 
 class XrpldKind:
     name = "xrpld"
-    tree_dir = "rippled"
+    tree_dir = "xrpld"
     default_branch = "develop"
     merge_guide = _HERE / "merge.md"
     options = {
