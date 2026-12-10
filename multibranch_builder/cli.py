@@ -189,7 +189,7 @@ def cmd_merge_order(args: argparse.Namespace) -> int:
         reports = [merge_order.order_repo(slug, label=args.label or merge_order.DEFAULT_LABEL, base=args.base,
                                           cache_root=Path(args.cache),
                                           milestones=tuple(args.milestone or ()))
-                   for slug in args.repo or ["XRPLF/rippled"]]
+                   for slug in args.repo or ["XRPLF/xrpld"]]
         if args.conf_out:
             Path(args.conf_out).write_text(merge_order.compose_conf(reports))
     except MergeOrderError as e:
@@ -248,7 +248,7 @@ def _parser() -> argparse.ArgumentParser:
     o = sub.add_parser("merge-order", help="order the open PRs carrying a label, or in a milestone, so the fewest "
                                            "need conflicts resolved")
     o.add_argument("--repo", action="append", metavar="OWNER/REPO",
-                   help="repository to order; repeatable (default XRPLF/rippled)")
+                   help="repository to order; repeatable (default XRPLF/xrpld)")
     select = o.add_mutually_exclusive_group()
     select.add_argument("--label", help=f"PR label (default {merge_order.DEFAULT_LABEL!r})")
     select.add_argument("--milestone", action="append", metavar="TITLE",

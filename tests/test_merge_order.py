@@ -199,7 +199,7 @@ def test_cli_orders_only_the_named_repositories(monkeypatch, capsys):
 
     calls.clear()
     cli.main(["merge-order", "--json"])
-    assert calls == [("XRPLF/rippled", mo.DEFAULT_LABEL, None)]
+    assert calls == [("XRPLF/xrpld", mo.DEFAULT_LABEL, None)]
 
 
 def test_cli_reports_a_merge_order_error(monkeypatch):

@@ -5,7 +5,7 @@
 # Run: multibranch-builder build --src <github-url> [--datagram <github-url>] ...
 
 substitutions:
-  _REPO: "https://github.com/XRPLF/rippled.git"
+  _REPO: "https://github.com/XRPLF/xrpld.git"
   _BRANCH: "develop"
   _DATAGRAM_REPO: ""   # e.g. https://github.com/<fork>/rippled.git
   _DATAGRAM_REF: ""    # e.g. the datagram branch/commit

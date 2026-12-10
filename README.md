@@ -87,12 +87,12 @@ non-zero. `build` and `push` refuse a manifest that records any `conflict` or no
 ```
 # comments start with #
 kind   xrpld                            # optional; default from the base repository
-base   XRPLF/rippled develop            # required, exactly once
-target XRPLF/rippled xrplf/alphanet     # optional; where `push` sends the tree
+base   XRPLF/xrpld develop              # required, exactly once
+target XRPLF/xrpld xrplf/alphanet       # optional; where `push` sends the tree
 
-XRPLF/rippled xrplf/smart-contracts     # <owner/repo> <branch> [rebase], merged in file order
-XRPLF/rippled dangell7/subscriptions rebase
-XRPLF/rippled dangell7/datagram
+XRPLF/xrpld xrplf/smart-contracts       # <owner/repo> <branch> [rebase], merged in file order
+XRPLF/xrpld dangell7/subscriptions rebase
+XRPLF/xrpld dangell7/datagram
 ```
 
 Any other `<setting> <value>` header line is handed to the kind, which accepts or rejects it
@@ -193,7 +193,7 @@ multibranch-builder merge-order [--repo OWNER/REPO ...] [--label LABEL | --miles
 ```
 
 - Orders the open PRs carrying `--label` (default `Ready to merge`) on each `--repo` (repeatable,
-  default `XRPLF/rippled`) against `--base` (default the repository's default branch), so the
+  default `XRPLF/xrpld`) against `--base` (default the repository's default branch), so the
   fewest need conflicts resolved. It reads GitHub with `gh` and merges nothing there.
 - A stack, meaning a labelled PR whose base branch is the head branch of another labelled PR, is
   one unit, merged parent first. A labelled PR stacked on an unlabelled or draft PR, a draft, or
