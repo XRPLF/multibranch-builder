@@ -59,7 +59,7 @@ class Calls:
 
 
 def run_compile(tmp_path, shell, dockerfile, *, rc=None, build_dir=True, macro=None, **args):
-    """Runs the compile RUN in a fake rippled tree; returns (exit code, Calls, output)."""
+    """Runs the compile RUN in a fake xrpld tree; returns (exit code, Calls, output)."""
     stubs = tmp_path / "stubs"
     stubs.mkdir()
     for command in STUBBED:
@@ -67,7 +67,7 @@ def run_compile(tmp_path, shell, dockerfile, *, rc=None, build_dir=True, macro=N
         (stubs / command).chmod(0o755)
     for command, code in (rc or {}).items():
         (stubs / f"{command}.rc").write_text(str(code))
-    tree = tmp_path / "rippled"
+    tree = tmp_path / "xrpld"
     tree.mkdir()
     if build_dir:
         (tree / ".build").mkdir()

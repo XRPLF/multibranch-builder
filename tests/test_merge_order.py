@@ -137,7 +137,7 @@ def upstream(tmp_path, monkeypatch):
 
 
 def test_order_repo_with_real_merges(upstream, tmp_path):
-    report = mo.order_repo("XRPLF/rippled", base="develop", cache_root=tmp_path / "cache")
+    report = mo.order_repo("XRPLF/xrpld", base="develop", cache_root=tmp_path / "cache")
 
     assert report["base_oid"] == git(upstream, "rev-parse", "develop")
     assert [[e["label"] for e in r] for r in report["rounds"]] == [["#11", "#13", "#15 → #16"], ["#12"]]
@@ -145,7 +145,7 @@ def test_order_repo_with_real_merges(upstream, tmp_path):
     assert [(e["label"], e["files"]) for e in report["conflicts_with_base"]] == [("#14", ["b.txt"])]
     assert report["skipped"] == [{"pr": 18, "reason": "stacked on #17, which is not labelled"}]
     assert report["conflicts"] == [{"a": "#11", "b": "#12", "files": ["a.txt"]}]
-    assert git(tmp_path / "cache" / "XRPLF__rippled.git", "config", "remote.origin.promisor") == "true"
+    assert git(tmp_path / "cache" / "XRPLF__xrpld.git", "config", "remote.origin.promisor") == "true"
 
     text = mo.render(report)
     assert "  1. #11 " in text and "  4. #12 " in text
@@ -156,7 +156,7 @@ def test_order_repo_rejects_a_head_that_moved(upstream, tmp_path, monkeypatch):
     moved = [p if p.number != 13 else mo.PR(**{**p.__dict__, "oid": "0" * 40}) for p in mo.list_prs("x", "y")]
     monkeypatch.setattr(mo, "list_prs", lambda slug, label, milestones=(): moved)
     with pytest.raises(mo.MergeOrderError, match="#13: fetched"):
-        mo.order_repo("XRPLF/rippled", base="develop", cache_root=tmp_path / "cache")
+        mo.order_repo("XRPLF/xrpld", base="develop", cache_root=tmp_path / "cache")
 
 
 def test_combination_conflict_defers_one_unit_and_repicks(monkeypatch, tmp_path):
@@ -216,7 +216,7 @@ def gh_pr(number, base="develop", head=None, *, milestone=None, labels=(), cross
             "headRefOid": "a" * 40, "isDraft": False, "isCrossRepository": cross,
             "labels": [{"name": n} for n in labels], "url": f"u/{number}",
             "milestone": {"title": milestone} if milestone else None,
-            "headRepository": {"name": "rippled"}, "headRepositoryOwner": {"login": owner}}
+            "headRepository": {"name": "xrpld"}, "headRepositoryOwner": {"login": owner}}
 
 
 def fake_gh(monkeypatch, open_prs, merged=()):
@@ -230,8 +230,8 @@ def fake_gh(monkeypatch, open_prs, merged=()):
 def test_milestone_selects_by_milestone_not_label(monkeypatch):
     fake_gh(monkeypatch, [gh_pr(1, milestone="3.5.0"), gh_pr(2, labels=["Ready to merge"]),
                           gh_pr(3, milestone="3.5.0 (tests)"), gh_pr(4, milestone="3.6.0", labels=["Ready to merge"])])
-    by_label = {p.number: p.ready for p in mo.list_prs("XRPLF/rippled", "Ready to merge")}
-    by_ms = {p.number: p.ready for p in mo.list_prs("XRPLF/rippled", "Ready to merge",
+    by_label = {p.number: p.ready for p in mo.list_prs("XRPLF/xrpld", "Ready to merge")}
+    by_ms = {p.number: p.ready for p in mo.list_prs("XRPLF/xrpld", "Ready to merge",
                                                      milestones=("3.5.0", "3.5.0 (tests)"))}
     assert by_label == {1: False, 2: True, 3: False, 4: True}
     assert by_ms == {1: True, 2: False, 3: True, 4: False}
@@ -239,8 +239,8 @@ def test_milestone_selects_by_milestone_not_label(monkeypatch):
 
 def test_head_repo_names_the_fork_for_a_cross_repository_pr(monkeypatch):
     fake_gh(monkeypatch, [gh_pr(1), gh_pr(2, cross=True, owner="someone", head="fix")])
-    heads = {p.number: (p.head_repo, p.head) for p in mo.list_prs("XRPLF/rippled", "x")}
-    assert heads == {1: ("XRPLF/rippled", "feat/1"), 2: ("someone/rippled", "fix")}
+    heads = {p.number: (p.head_repo, p.head) for p in mo.list_prs("XRPLF/xrpld", "x")}
+    assert heads == {1: ("XRPLF/xrpld", "feat/1"), 2: ("someone/xrpld", "fix")}
 
 
 def test_a_milestone_pr_stacked_on_a_branch_outside_the_milestone_is_not_ordered(monkeypatch):
@@ -268,11 +268,11 @@ def report(repo, rounds, stale=(), skipped=(), base_oid="b" * 40):
 
 
 def test_compose_conf_lists_rounds_then_stale_units_parent_first_with_skips_as_comments():
-    text = mo.compose_conf([report("XRPLF/rippled", [[[1, 2]], [[3]]], stale=[[4]], skipped=[9]),
+    text = mo.compose_conf([report("XRPLF/xrpld", [[[1, 2]], [[3]]], stale=[[4]], skipped=[9]),
                             report("XRPLF/other", [[[5]]])])
     lines = [ln for ln in text.splitlines() if ln and not ln.startswith("#")]
-    assert lines == ["base   XRPLF/rippled develop", "XRPLF/rippled feat/1", "XRPLF/rippled feat/2",
-                     "XRPLF/rippled feat/3", "XRPLF/rippled feat/4", "XRPLF/other feat/5"]
+    assert lines == ["base   XRPLF/xrpld develop", "XRPLF/xrpld feat/1", "XRPLF/xrpld feat/2",
+                     "XRPLF/xrpld feat/3", "XRPLF/xrpld feat/4", "XRPLF/other feat/5"]
     assert "# not ordered: #9 why" in text
 
 
@@ -283,9 +283,9 @@ def test_compose_conf_notes_a_repository_whose_base_differs():
 
 def test_compose_conf_is_read_back_by_the_conf_parser():
     from multibranch_builder.conf import parse_config_text
-    conf = parse_config_text(mo.compose_conf([report("XRPLF/rippled", [[[1, 2]]])]))
-    assert [(f"{b.owner}/{b.repo}", b.branch) for b in conf.branches] == [("XRPLF/rippled", "feat/1"),
-                                                                         ("XRPLF/rippled", "feat/2")]
+    conf = parse_config_text(mo.compose_conf([report("XRPLF/xrpld", [[[1, 2]]])]))
+    assert [(f"{b.owner}/{b.repo}", b.branch) for b in conf.branches] == [("XRPLF/xrpld", "feat/1"),
+                                                                         ("XRPLF/xrpld", "feat/2")]
 
 
 def test_cli_passes_milestones_and_writes_the_conf(monkeypatch, tmp_path, capsys):
@@ -307,11 +307,11 @@ def test_a_deleted_fork_gives_an_empty_head_repo_and_is_left_out_of_the_conf(mon
     gone = gh_pr(2, cross=True, head="fix")
     gone["headRepository"] = gone["headRepositoryOwner"] = None
     fake_gh(monkeypatch, [gh_pr(1), gone])
-    assert {p.number: p.head_repo for p in mo.list_prs("XRPLF/rippled", "x")} == {1: "XRPLF/rippled", 2: ""}
-    rep = report("XRPLF/rippled", [[[1], [2]]])
+    assert {p.number: p.head_repo for p in mo.list_prs("XRPLF/xrpld", "x")} == {1: "XRPLF/xrpld", 2: ""}
+    rep = report("XRPLF/xrpld", [[[1], [2]]])
     rep["rounds"][0][1]["branches"][0]["repo"] = ""
     text = mo.compose_conf([rep])
-    assert "XRPLF/rippled feat/1" in text and "feat/2" not in text.replace("# left out: #2", "")
+    assert "XRPLF/xrpld feat/1" in text and "feat/2" not in text.replace("# left out: #2", "")
     assert "# left out: #2 title 2: a head repository is gone" in text
 
 
@@ -350,13 +350,13 @@ def test_cli_refuses_label_with_milestone(monkeypatch):
 
 
 def test_order_repo_in_milestone_mode_feeds_compose_conf_end_to_end(upstream, tmp_path, monkeypatch):
-    prs = [mo.PR(**{**p.__dict__, "head_repo": "XRPLF/rippled"}) for p in mo.list_prs("x", "y")]
+    prs = [mo.PR(**{**p.__dict__, "head_repo": "XRPLF/xrpld"}) for p in mo.list_prs("x", "y")]
     monkeypatch.setattr(mo, "list_prs", lambda slug, label, milestones=(): prs)
     monkeypatch.setattr(mo, "merged_prs", lambda slug, milestones: [{"pr": 1, "title": "t", "merged_at": "m",
                                                                      "url": "u", "milestone": milestones[0]}])
-    rep = mo.order_repo("XRPLF/rippled", base="develop", cache_root=tmp_path / "cache", milestones=("3.5.0",))
+    rep = mo.order_repo("XRPLF/xrpld", base="develop", cache_root=tmp_path / "cache", milestones=("3.5.0",))
     assert rep["milestones"] == ["3.5.0"] and [m["pr"] for m in rep["merged"]] == [1]
-    assert all(b["repo"] == "XRPLF/rippled" for rnd in rep["rounds"] for e in rnd for b in e["branches"])
+    assert all(b["repo"] == "XRPLF/xrpld" for rnd in rep["rounds"] for e in rnd for b in e["branches"])
     assert {"pr": 18, "reason": "stacked on #17, which is in none of the milestones"} in rep["skipped"]
     from multibranch_builder.conf import parse_config_text
     conf = parse_config_text(mo.compose_conf([rep]))

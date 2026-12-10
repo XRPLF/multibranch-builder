@@ -1,5 +1,5 @@
 # Build xrpld from a branch (+ the DatagramMonitor instrumentation) on Cloud Build,
-# matching rippled CI so conan DOWNLOADS the prebuilt deps (no recompiling boost/rocksdb).
+# matching xrpld CI so conan DOWNLOADS the prebuilt deps (no recompiling boost/rocksdb).
 # The datagram commit is fetched + merged inside the build (public, read-only).
 #
 # Run: multibranch-builder build --src <github-url> [--datagram <github-url>] ...
@@ -7,7 +7,7 @@
 substitutions:
   _REPO: "https://github.com/XRPLF/xrpld.git"
   _BRANCH: "develop"
-  _DATAGRAM_REPO: ""   # e.g. https://github.com/<fork>/rippled.git
+  _DATAGRAM_REPO: ""   # e.g. https://github.com/<fork>/xrpld.git
   _DATAGRAM_REF: ""    # e.g. the datagram branch/commit
   _AR: "us-central1-docker.pkg.dev/xrplf-perf-network/xrpld"
   _TAG: "dev"

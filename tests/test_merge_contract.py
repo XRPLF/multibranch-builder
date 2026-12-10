@@ -132,18 +132,18 @@ def test_files_with_conflict_markers(tmp_path):
 
 
 def test_merge_prompt_names_files_and_carries_guide():
-    prompt = merge_prompt(["a.cpp", "b.h"], "XRPLF/rippled@x", "XRPLF/rippled@develop",
+    prompt = merge_prompt(["a.cpp", "b.h"], "XRPLF/xrpld@x", "XRPLF/xrpld@develop",
                           guide=XRPLD_GUIDE.read_text())
     assert "a.cpp\nb.h" in prompt
-    assert "XRPLF/rippled@x" in prompt
+    assert "XRPLF/xrpld@x" in prompt
     assert "registry-number collisions" in prompt
 
 
 def test_merge_prompt_pinned_appends_the_pinned_paragraph():
     guide = XRPLD_GUIDE.read_text()
-    prompt = merge_prompt(["a.cpp"], "XRPLF/rippled@x", "XRPLF/rippled@develop", guide=guide, pinned=True)
+    prompt = merge_prompt(["a.cpp"], "XRPLF/xrpld@x", "XRPLF/xrpld@develop", guide=guide, pinned=True)
     assert prompt.endswith("\n\n" + PINNED)
-    assert PINNED not in merge_prompt(["a.cpp"], "XRPLF/rippled@x", "XRPLF/rippled@develop", guide=guide)
+    assert PINNED not in merge_prompt(["a.cpp"], "XRPLF/xrpld@x", "XRPLF/xrpld@develop", guide=guide)
 
 
 def test_merge_prompt_without_guide_is_the_task_alone():

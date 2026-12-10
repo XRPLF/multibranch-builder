@@ -11,7 +11,7 @@ from multibranch_builder.conf import BranchEntry, Config
 from multibranch_builder.targets import for_name
 
 XRPLD = for_name("xrpld")
-BASE = BranchEntry("XRPLF", "rippled", "develop")
+BASE = BranchEntry("XRPLF", "xrpld", "develop")
 
 
 def git(cwd, *args, **kw):
@@ -20,7 +20,7 @@ def git(cwd, *args, **kw):
 
 @pytest.fixture
 def upstream(tmp_path, monkeypatch):
-    """An `XRPLF/rippled` stand-in with develop, a clean feature and a conflicting feature."""
+    """An `XRPLF/xrpld` stand-in with develop, a clean feature and a conflicting feature."""
     repo = tmp_path / "upstream"
     repo.mkdir()
     git(repo, "init", "-q", "-b", "develop")
@@ -55,14 +55,14 @@ def _config(*branches, target=None):
 
 
 def test_compose_clean_and_resolved(upstream, tmp_path):
-    branches = [BranchEntry("XRPLF", "rippled", "feat/clean"),
-                BranchEntry("XRPLF", "rippled", "feat/conflict", rebase=True)]
+    branches = [BranchEntry("XRPLF", "xrpld", "feat/clean"),
+                BranchEntry("XRPLF", "xrpld", "feat/conflict", rebase=True)]
     target = BranchEntry("Transia-RnD", "rippled", "alphanet")
     work = tmp_path / "work"
     manifest = compose(_config(*branches, target=target), work, kind=XRPLD,
                        options={"force_supported": "ON"}, resolver=resolve_by_taking_theirs)
 
-    assert manifest.base == "XRPLF/rippled@develop"
+    assert manifest.base == "XRPLF/xrpld@develop"
     assert manifest.base_sha == git(upstream, "rev-parse", "develop")
     assert [b.outcome for b in manifest.branches] == ["merged", "ai-resolved"]
     assert manifest.branches[0].sha == git(upstream, "rev-parse", "feat/clean")
@@ -85,23 +85,23 @@ def test_compose_clean_and_resolved(upstream, tmp_path):
     assert loaded.trailer().startswith("Multibranch-Builder-Manifest: {")
     assert json.loads(loaded.trailer().split(": ", 1)[1])["composed_sha"] == manifest.composed_sha
     assert "**kind** `xrpld`" in loaded.markdown()
-    assert "| XRPLF/rippled | feat/clean |" in loaded.markdown()
+    assert "| XRPLF/xrpld | feat/clean |" in loaded.markdown()
 
 
 def test_compose_conflict_writes_manifest_then_raises(upstream, tmp_path):
-    branches = [BranchEntry("XRPLF", "rippled", "feat/conflict"),
-                BranchEntry("XRPLF", "rippled", "feat/clean")]
+    branches = [BranchEntry("XRPLF", "xrpld", "feat/conflict"),
+                BranchEntry("XRPLF", "xrpld", "feat/clean")]
     work = tmp_path / "work"
     with pytest.raises(ComposeError, match="feat/conflict"):
         compose(_config(*branches), work, kind=XRPLD, options={}, resolver=lambda cwd, b, d: False)
     manifest = Manifest.load(work / "manifest.json")
     assert [b.outcome for b in manifest.branches] == ["conflict", "merged"]
-    assert manifest.failed == ["XRPLF/rippled@feat/conflict"]
+    assert manifest.failed == ["XRPLF/xrpld@feat/conflict"]
     assert git(work / "rippled", "status", "--porcelain") == ""
 
 
 def test_compose_up_to_date_branch(upstream, tmp_path):
-    manifest = compose(_config(BranchEntry("XRPLF", "rippled", "develop")), tmp_path / "work",
+    manifest = compose(_config(BranchEntry("XRPLF", "xrpld", "develop")), tmp_path / "work",
                        kind=XRPLD, options={}, resolver=lambda cwd, b, d: False)
     assert manifest.branches[0].outcome == "up-to-date"
     assert manifest.composed_sha == manifest.base_sha
@@ -109,7 +109,7 @@ def test_compose_up_to_date_branch(upstream, tmp_path):
 
 def test_compose_accepts_relative_workdir(upstream, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    manifest = compose(_config(BranchEntry("XRPLF", "rippled", "feat/clean")), "work",
+    manifest = compose(_config(BranchEntry("XRPLF", "xrpld", "feat/clean")), "work",
                        kind=XRPLD, options={}, resolver=lambda cwd, b, d: False)
     assert (tmp_path / "work" / "rippled" / "clean.txt").exists()
     assert not (tmp_path / "work" / "work").exists()
@@ -156,7 +156,7 @@ class PreparingKind:
 
 def test_compose_commits_prepare_output_before_composed_sha(upstream, tmp_path):
     work = tmp_path / "work"
-    manifest = compose(_config(BranchEntry("XRPLF", "rippled", "feat/clean")), work,
+    manifest = compose(_config(BranchEntry("XRPLF", "xrpld", "feat/clean")), work,
                        kind=PreparingKind(), options={}, resolver=lambda cwd, b, d: False)
     tree = work / "tree"
     assert (manifest.kind, manifest.tree_dir) == ("fake", "tree")
@@ -171,7 +171,7 @@ def test_compose_commits_prepare_output_before_composed_sha(upstream, tmp_path):
 def test_compose_prepare_failure_writes_manifest_with_empty_composed_sha(upstream, tmp_path):
     work = tmp_path / "work"
     with pytest.raises(ComposeError, match="rpc down"):
-        compose(_config(BranchEntry("XRPLF", "rippled", "feat/clean")), work,
+        compose(_config(BranchEntry("XRPLF", "xrpld", "feat/clean")), work,
                 kind=PreparingKind(fail=True), options={}, resolver=lambda cwd, b, d: False)
     manifest = Manifest.load(work / "manifest.json")
     assert manifest.composed_sha == ""
@@ -182,7 +182,7 @@ def test_compose_prepare_failure_writes_manifest_with_empty_composed_sha(upstrea
 def test_rerere_resolutions_survive_a_recompose(upstream, tmp_path):
     """The first compose resolves a conflict through the resolver; the second replays it from
     the rerere cache kept in the workdir and never calls the resolver."""
-    branches = [BranchEntry("XRPLF", "rippled", "feat/conflict")]
+    branches = [BranchEntry("XRPLF", "xrpld", "feat/conflict")]
     work = tmp_path / "work"
     first = compose(_config(*branches), work, kind=XRPLD, options={}, resolver=resolve_by_taking_theirs)
     assert [b.outcome for b in first.branches] == ["ai-resolved"]
@@ -199,7 +199,7 @@ def test_rerere_resolutions_survive_a_recompose(upstream, tmp_path):
 
 def test_compose_passes_options_to_configure_merge(upstream, tmp_path):
     kind = PreparingKind()
-    compose(_config(BranchEntry("XRPLF", "rippled", "feat/clean")), tmp_path / "work",
+    compose(_config(BranchEntry("XRPLF", "xrpld", "feat/clean")), tmp_path / "work",
             kind=kind, options={"gen": "x"}, resolver=lambda cwd, b, d: False)
     assert kind.merge_options == {"gen": "x"}
 
@@ -212,7 +212,7 @@ def test_compose_default_resolver_takes_budget_and_pinned_from_options(upstream,
         return resolve_by_taking_theirs(cwd, branch_label, base_label)
 
     monkeypatch.setattr(compose_mod, "ai_resolve", fake_ai_resolve)
-    branches = [BranchEntry("XRPLF", "rippled", "feat/conflict")]
+    branches = [BranchEntry("XRPLF", "xrpld", "feat/conflict")]
     compose(_config(*branches), tmp_path / "pinned", kind=XRPLD,
             options={"renumber": "OFF", "ai_budget_usd": "25"})
     compose(_config(*branches), tmp_path / "default", kind=XRPLD, options={})

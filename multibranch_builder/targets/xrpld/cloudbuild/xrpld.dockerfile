@@ -1,4 +1,4 @@
-# Build xrpld from a branch, matching rippled's own CI so conan DOWNLOADS the prebuilt deps
+# Build xrpld from a branch, matching xrpld's own CI so conan DOWNLOADS the prebuilt deps
 # from conan.xrplf.org — no recompiling boost/rocksdb/openssl.
 #
 # Mirrors .github/actions/{setup-conan,build-deps} in XRPLF/xrpld:
@@ -40,17 +40,17 @@ ARG SYMBOLS
 ARG CCACHE
 USER root
 WORKDIR /work
-RUN git clone "$REPO" rippled && cd rippled && git checkout "$BRANCH" && \
+RUN git clone "$REPO" xrpld && cd xrpld && git checkout "$BRANCH" && \
     if [ -n "$DATAGRAM_REPO" ]; then \
       git config user.email perf@xrplf.local && git config user.name "xrpld-perf" && \
       echo ">> merging datagram $DATAGRAM_REPO $DATAGRAM_REF" && \
       git fetch "$DATAGRAM_REPO" "$DATAGRAM_REF" && \
       git merge --no-edit FETCH_HEAD; \
     fi
-WORKDIR /work/rippled
+WORKDIR /work/xrpld
 # The restored compiler cache; empty when none was saved for this CI image yet.
 COPY ccache/ /ccache
-ENV CCACHE_DIR=/ccache CCACHE_BASEDIR=/work/rippled CCACHE_COMPRESS=1 CCACHE_MAXSIZE=5G
+ENV CCACHE_DIR=/ccache CCACHE_BASEDIR=/work/xrpld CCACHE_COMPRESS=1 CCACHE_MAXSIZE=5G
 
 # setup-conan: global.conf + the `ci` profile + the xrplf remote at index 0.
 RUN cat conan/global.conf >> "$(conan config home)/global.conf" && \
@@ -73,7 +73,7 @@ RUN mkdir -p .build && cd .build && \
       --settings:all build_type=Release \
       --conf:all tools.build:jobs="$(nproc)"
 
-# Compile xrpld. Parallelism is memory-capped: rippled TUs need ~3 GB each and the build
+# Compile xrpld. Parallelism is memory-capped: xrpld TUs need ~3 GB each and the build
 # machines are *-highcpu (1 GB/core), so full nproc OOM-kills cc1plus.
 RUN cd .build && \
     if [ "$FORCE_SUPPORTED" = "ON" ]; then \

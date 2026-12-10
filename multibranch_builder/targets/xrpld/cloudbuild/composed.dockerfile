@@ -25,11 +25,11 @@ ARG GIT_BRANCH
 ARG XRPLD_VERSION
 USER root
 WORKDIR /work
-COPY rippled /work/rippled
-WORKDIR /work/rippled
+COPY xrpld /work/xrpld
+WORKDIR /work/xrpld
 # The restored compiler cache; empty when none was saved for this CI image yet.
 COPY ccache/ /ccache
-ENV CCACHE_DIR=/ccache CCACHE_BASEDIR=/work/rippled CCACHE_COMPRESS=1 CCACHE_MAXSIZE=5G
+ENV CCACHE_DIR=/ccache CCACHE_BASEDIR=/work/xrpld CCACHE_COMPRESS=1 CCACHE_MAXSIZE=5G
 
 # setup-conan + download prebuilt deps (build only a branch's new deps).
 RUN cat conan/global.conf >> "$(conan config home)/global.conf" && \
@@ -41,7 +41,7 @@ RUN mkdir -p .build && cd .build && \
       --options:host='&:tests=False' --options:host='&:xrpld=True' \
       --settings:all build_type=Release --conf:all tools.build:jobs="$(nproc)"
 
-# Compile (parallelism memory-capped: rippled TUs need ~3 GB each; *-highcpu is 1 GB/core).
+# Compile (parallelism memory-capped: xrpld TUs need ~3 GB each; *-highcpu is 1 GB/core).
 RUN cd .build && \
     if [ "$FORCE_SUPPORTED" = "ON" ]; then \
       MACRO=../include/xrpl/protocol/detail/features.macro && \
