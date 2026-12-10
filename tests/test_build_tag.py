@@ -55,7 +55,7 @@ def test_submit_command_rejects_commas_in_substitutions():
 
 @patch(f"{XBUILD}.submit", return_value=("build-1", "SUCCESS"))
 def test_submit_tree_propagates_ar_into_substitutions_and_image(mock_submit, tmp_path):
-    tree = tmp_path / "rippled"
+    tree = tmp_path / "xrpld"
     (tree / ".github/scripts/strategy-matrix").mkdir(parents=True)
     (tree / ".github/scripts/strategy-matrix/linux.json").write_text(json.dumps({"image_tag": "sha-abc1234"}))
     (tree / "cmake").mkdir()
@@ -79,12 +79,12 @@ def test_submit_tree_propagates_ar_into_substitutions_and_image(mock_submit, tmp
 @patch(f"{XBUILD}.ci_image_for", return_value="ghcr.io/xrplf/xrpld/nix-ubuntu:sha-x")
 @patch(f"{XBUILD}.submit", return_value=("build-2", "SUCCESS"))
 def test_submit_branch_substitutions(mock_submit, mock_ci):
-    src = BranchEntry("XRPLF", "rippled", "dangell7/x")
-    dg = BranchEntry("XRPLF", "rippled", "dangell7/datagram")
+    src = BranchEntry("XRPLF", "xrpld", "dangell7/x")
+    dg = BranchEntry("XRPLF", "xrpld", "dangell7/datagram")
     ar = "us-central1-docker.pkg.dev/xrplf-perf-network/xrpld"
     record = xbuild.submit_branch(src, SHA, "xrplf-perf-network", ar, "dangell7-x-01234567-dg", datagram=dg)
     subs = mock_submit.call_args.args[2]
-    assert subs["_REPO"] == "https://github.com/XRPLF/rippled.git"
+    assert subs["_REPO"] == "https://github.com/XRPLF/xrpld.git"
     assert subs["_BRANCH"] == SHA
     assert subs["_DATAGRAM_REPO"] == dg.url and subs["_DATAGRAM_REF"] == "dangell7/datagram"
     assert subs["_AR"] == ar
@@ -105,15 +105,15 @@ def test_ci_image_for_reads_gh_api(mock_which, mock_run):
     content = base64.b64encode(json.dumps({"image_tag": "sha-2e25435"}).encode()).decode()
     mock_run.return_value.returncode = 0
     mock_run.return_value.stdout = content + "\n"
-    assert xbuild.ci_image_for("XRPLF/rippled", SHA) == "ghcr.io/xrplf/xrpld/nix-ubuntu:sha-2e25435"
-    assert mock_run.call_args.args[0][:3] == ["gh", "api", f"repos/XRPLF/rippled/contents/{xbuild.STRATEGY_MATRIX}?ref={SHA}"]
+    assert xbuild.ci_image_for("XRPLF/xrpld", SHA) == "ghcr.io/xrplf/xrpld/nix-ubuntu:sha-2e25435"
+    assert mock_run.call_args.args[0][:3] == ["gh", "api", f"repos/XRPLF/xrpld/contents/{xbuild.STRATEGY_MATRIX}?ref={SHA}"]
 
 
 def _write_manifest(workdir, **overrides):
-    manifest = Manifest(base="XRPLF/rippled@develop", base_sha="b" * 40,
-                        branches=[BranchOutcome("XRPLF/rippled", "dangell7/datagram", "d" * 40, "merged")],
+    manifest = Manifest(base="XRPLF/xrpld@develop", base_sha="b" * 40,
+                        branches=[BranchOutcome("XRPLF/xrpld", "dangell7/datagram", "d" * 40, "merged")],
                         composed_sha=SHA, target="Transia-RnD/rippled@alphanet",
-                        options={"force_supported": "ON", "datagram": "XRPLF/rippled@dangell7/datagram"})
+                        options={"force_supported": "ON", "datagram": "XRPLF/xrpld@dangell7/datagram"})
     for k, v in overrides.items():
         setattr(manifest, k, v)
     manifest.write(workdir)
@@ -144,10 +144,10 @@ def test_cli_build_tree_honors_ar_and_prints_image_last(mock_submit, tmp_path, c
     record = json.loads((workdir / "build.json").read_text())
     assert record["ar"] == ar
     assert record["build_version"] == "b" * 40
-    assert record["build_server"] == "https://github.com/XRPLF/rippled/tree/develop"
+    assert record["build_server"] == "https://github.com/XRPLF/xrpld/tree/develop"
     assert record["tag"] == "alphanet-01234567-dg"
     assert record["kind"] == "xrpld"
-    assert record["options"] == {"force_supported": "ON", "datagram": "XRPLF/rippled@dangell7/datagram"}
+    assert record["options"] == {"force_supported": "ON", "datagram": "XRPLF/xrpld@dangell7/datagram"}
 
 
 @patch(f"{XBUILD}.submit_tree")
@@ -179,7 +179,7 @@ def test_cli_build_fails_when_status_not_success(mock_submit, tmp_path):
 
 
 def test_cli_build_refuses_manifest_with_conflict(tmp_path):
-    workdir = _workdir(tmp_path, branches=[BranchOutcome("XRPLF/rippled", "x", "d" * 40, "conflict")])
+    workdir = _workdir(tmp_path, branches=[BranchOutcome("XRPLF/xrpld", "x", "d" * 40, "conflict")])
     with pytest.raises(SystemExit, match="unmerged"):
         cli.main(["build", "--project", "p", "--ar", "reg", "--workdir", str(workdir)])
 
@@ -201,17 +201,17 @@ def test_cli_build_xrpld_needs_project_and_ar(tmp_path):
 def test_cli_build_src_tag_and_ar(mock_sha, mock_submit, tmp_path, capsys):
     ar = "us-central1-docker.pkg.dev/xrplf-perf-network/xrpld"
     mock_submit.return_value = {"image": f"{ar}/xrpld:t", "build_id": "b", "status": "SUCCESS", "ci_image": "i"}
-    cli.main(["build", "--src", "https://github.com/XRPLF/rippled/tree/dangell7/x",
-              "--set", "datagram=https://github.com/XRPLF/rippled/tree/dangell7/datagram",
+    cli.main(["build", "--src", "https://github.com/XRPLF/xrpld/tree/dangell7/x",
+              "--set", "datagram=https://github.com/XRPLF/xrpld/tree/dangell7/datagram",
               "--project", "xrplf-perf-network", "--ar", ar, "--workdir", str(tmp_path)])
     args, kwargs = mock_submit.call_args
-    assert args == (BranchEntry("XRPLF", "rippled", "dangell7/x"), SHA, "xrplf-perf-network", ar, "dangell7-x-01234567-dg")
-    assert kwargs["datagram"] == BranchEntry("XRPLF", "rippled", "dangell7/datagram")
+    assert args == (BranchEntry("XRPLF", "xrpld", "dangell7/x"), SHA, "xrplf-perf-network", ar, "dangell7-x-01234567-dg")
+    assert kwargs["datagram"] == BranchEntry("XRPLF", "xrpld", "dangell7/datagram")
     assert kwargs["pool"] is None and kwargs["force_supported"] == "OFF"
     record = json.loads((tmp_path / "build.json").read_text())
     assert record["build_version"] == SHA
-    assert record["build_server"] == "https://github.com/XRPLF/rippled/tree/dangell7/x"
-    assert record["options"] == {"force_supported": "OFF", "datagram": "XRPLF/rippled@dangell7/datagram"}
+    assert record["build_server"] == "https://github.com/XRPLF/xrpld/tree/dangell7/x"
+    assert record["options"] == {"force_supported": "OFF", "datagram": "XRPLF/xrpld@dangell7/datagram"}
 
 
 def _tree_with_build_info(root, cmake_text=None):
@@ -249,12 +249,12 @@ def test_stamp_version_refuses_a_tree_with_no_literal(tmp_path):
 
 @patch(f"{XBUILD}.submit", return_value=("build-3", "SUCCESS"))
 def test_submit_tree_stamps_the_upload_not_the_tree(mock_submit, tmp_path):
-    tree = tmp_path / "rippled"
+    tree = tmp_path / "xrpld"
     info = _tree_with_build_info(tree)
     seen = {}
 
     def capture(stage, *args):
-        seen["text"] = (Path(stage) / "rippled/src/libxrpl/protocol/BuildInfo.cpp").read_text()
+        seen["text"] = (Path(stage) / "xrpld/src/libxrpl/protocol/BuildInfo.cpp").read_text()
         return ("build-3", "SUCCESS")
 
     mock_submit.side_effect = capture
@@ -266,7 +266,7 @@ def test_submit_tree_stamps_the_upload_not_the_tree(mock_submit, tmp_path):
 
 @patch(f"{XBUILD}.submit", return_value=("build-4", "SUCCESS"))
 def test_submit_tree_passes_symbols(mock_submit, tmp_path):
-    tree = tmp_path / "rippled"
+    tree = tmp_path / "xrpld"
     (tree / "cmake").mkdir(parents=True)
     (tree / "cmake/XrplVersion.cmake").write_text("if(DEFINED ENV{FORCE_XRPLD_VERSION})\n")
     xbuild.submit_tree(tree, "p", "ar", "t-sym", sha="c" * 40, branch="b", symbols="ON", ci_image="img")
@@ -283,7 +283,7 @@ def test_ccache_key_from_ci_image():
 
 @patch(f"{XBUILD}.submit", return_value=("build-5", "SUCCESS"))
 def test_submit_tree_passes_ccache_substitutions(mock_submit, tmp_path):
-    tree = tmp_path / "rippled"
+    tree = tmp_path / "xrpld"
     (tree / "cmake").mkdir(parents=True)
     (tree / "cmake/XrplVersion.cmake").write_text("if(DEFINED ENV{FORCE_XRPLD_VERSION})\n")
     xbuild.submit_tree(tree, "xrplf-alphanet", "ar", "t", sha="c" * 40, branch="b", ci_image=CI_IMAGE)
@@ -294,7 +294,7 @@ def test_submit_tree_passes_ccache_substitutions(mock_submit, tmp_path):
 
 @patch(f"{XBUILD}.submit", return_value=("build-6", "SUCCESS"))
 def test_submit_branch_passes_ccache_substitutions(mock_submit):
-    src = BranchEntry("XRPLF", "rippled", "dangell7/x")
+    src = BranchEntry("XRPLF", "xrpld", "dangell7/x")
     xbuild.submit_branch(src, SHA, "xrplf-perf-network", "ar", "t", ci_image=CI_IMAGE)
     subs = mock_submit.call_args.args[2]
     assert subs["_CCACHE_BUCKET"] == "xrplf-perf-network-xrpld-ccache"
@@ -361,21 +361,21 @@ def test_dockerfiles_launch_ccache(name):
     text = (CLOUDBUILD_DIR / name).read_text()
     assert "COPY ccache/ /ccache" in text
     assert "CCACHE_DIR=/ccache" in text
-    assert "CCACHE_BASEDIR=/work/rippled" in text
+    assert "CCACHE_BASEDIR=/work/xrpld" in text
     assert "command -v ccache" in text
     assert "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache" in text
 
 
 @patch(f"{XBUILD}.submit", return_value=("build-7", "SUCCESS"))
 def test_ccache_option_reaches_the_substitutions(mock_submit, tmp_path):
-    tree = tmp_path / "rippled"
+    tree = tmp_path / "xrpld"
     (tree / "cmake").mkdir(parents=True)
     (tree / "cmake/XrplVersion.cmake").write_text("if(DEFINED ENV{FORCE_XRPLD_VERSION})\n")
     xbuild.submit_tree(tree, "p", "ar", "t", sha="c" * 40, branch="b", ci_image=CI_IMAGE)
     assert mock_submit.call_args.args[2]["_CCACHE"] == "ON"
     xbuild.submit_tree(tree, "p", "ar", "t", sha="c" * 40, branch="b", ccache="OFF", ci_image=CI_IMAGE)
     assert mock_submit.call_args.args[2]["_CCACHE"] == "OFF"
-    xbuild.submit_branch(BranchEntry("XRPLF", "rippled", "x"), SHA, "p", "ar", "t", ccache="OFF", ci_image=CI_IMAGE)
+    xbuild.submit_branch(BranchEntry("XRPLF", "xrpld", "x"), SHA, "p", "ar", "t", ccache="OFF", ci_image=CI_IMAGE)
     assert mock_submit.call_args.args[2]["_CCACHE"] == "OFF"
 
 

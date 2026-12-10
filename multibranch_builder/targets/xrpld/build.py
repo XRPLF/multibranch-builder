@@ -1,4 +1,4 @@
-"""Cloud Build submission of a rippled tree or branch with the xrpld dockerfiles."""
+"""Cloud Build submission of an xrpld tree or branch with the xrpld dockerfiles."""
 
 from __future__ import annotations
 
@@ -103,7 +103,7 @@ def submit_tree(tree: str | Path, project: str, ar: str, tag: str, *, sha: str, 
                 pool: str | None = None, force_supported: str = "OFF", version: str = "",
                 symbols: str = "OFF", ccache: str = "ON",
                 ci_image: str | None = None, region: str = REGION) -> dict:
-    """Upload `tree` (without .git) as `rippled/` and compile it with composed.dockerfile.
+    """Upload `tree` (without .git) as `xrpld/` and compile it with composed.dockerfile.
 
     `sha` and `branch` stand in for the stripped .git when cmake derives the version.
     """
@@ -111,8 +111,8 @@ def submit_tree(tree: str | Path, project: str, ar: str, tag: str, *, sha: str, 
     ci_image = ci_image or ci_image_from_tree(tree)
     stage = tempfile.mkdtemp(prefix="multibranch-builderd-")
     try:
-        shutil.copytree(tree, os.path.join(stage, "rippled"), ignore=shutil.ignore_patterns(".git"))
-        stamp_version(Path(stage) / "rippled", version)
+        shutil.copytree(tree, os.path.join(stage, "xrpld"), ignore=shutil.ignore_patterns(".git"))
+        stamp_version(Path(stage) / "xrpld", version)
         shutil.copy2(_CLOUDBUILD / "composed.dockerfile", stage)
         print(f"[multibranch-builder] submitting composed tree -> {image} (ci image {ci_image})",
               flush=True)

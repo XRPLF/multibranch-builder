@@ -1,7 +1,7 @@
-# Build xrpld from a branch, matching rippled's own CI so conan DOWNLOADS the prebuilt deps
+# Build xrpld from a branch, matching xrpld's own CI so conan DOWNLOADS the prebuilt deps
 # from conan.xrplf.org — no recompiling boost/rocksdb/openssl.
 #
-# Mirrors .github/actions/{setup-conan,build-deps} in XRPLF/rippled:
+# Mirrors .github/actions/{setup-conan,build-deps} in XRPLF/xrpld:
 #   - the same CI container the prebuilt binaries were compiled in, so conan package IDs
 #     match → download instead of source-build;
 #   - the `ci` profile + conan/global.conf + the `xrplf` remote;
@@ -9,13 +9,13 @@
 #   - `--build=missing` downloads the prebuilt common deps and compiles ONLY a branch's NEW
 #     deps (e.g. blake3 / wasm / an updated nudb — see xrpl-guides/RIPPLED_MAC.md).
 #
-# Bump CI_IMAGE when XRPLF/rippled bumps .github/scripts/strategy-matrix/linux.json. That file
+# Bump CI_IMAGE when XRPLF/xrpld bumps .github/scripts/strategy-matrix/linux.json. That file
 # now names build images `ghcr.io/xrplf/xrpld/nix-<distro>:<image_tag>` (the old
 # `ghcr.io/xrplf/ci/ubuntu-jammy:gcc-12-*` family predated a C++23 bump — PR #7369's
 # `static constexpr` locals in a constexpr fn need gcc-13+, which gcc-12 rejects). The image is
 # still conan-based (setup-conan/build-deps run inside it), so this dockerfile is unchanged.
 ARG CI_IMAGE=ghcr.io/xrplf/xrpld/nix-ubuntu:sha-2e25435
-ARG REPO=https://github.com/XRPLF/rippled.git
+ARG REPO=https://github.com/XRPLF/xrpld.git
 ARG BRANCH=develop
 # The DatagramMonitor instrumentation (public). Most perf-test branches don't carry it,
 # so we fetch + merge it in. DatagramMonitor is mostly NEW files → clean merge, no AI.
@@ -40,17 +40,17 @@ ARG SYMBOLS
 ARG CCACHE
 USER root
 WORKDIR /work
-RUN git clone "$REPO" rippled && cd rippled && git checkout "$BRANCH" && \
+RUN git clone "$REPO" xrpld && cd xrpld && git checkout "$BRANCH" && \
     if [ -n "$DATAGRAM_REPO" ]; then \
       git config user.email perf@xrplf.local && git config user.name "xrpld-perf" && \
       echo ">> merging datagram $DATAGRAM_REPO $DATAGRAM_REF" && \
       git fetch "$DATAGRAM_REPO" "$DATAGRAM_REF" && \
       git merge --no-edit FETCH_HEAD; \
     fi
-WORKDIR /work/rippled
+WORKDIR /work/xrpld
 # The restored compiler cache; empty when none was saved for this CI image yet.
 COPY ccache/ /ccache
-ENV CCACHE_DIR=/ccache CCACHE_BASEDIR=/work/rippled CCACHE_COMPRESS=1 CCACHE_MAXSIZE=5G
+ENV CCACHE_DIR=/ccache CCACHE_BASEDIR=/work/xrpld CCACHE_COMPRESS=1 CCACHE_MAXSIZE=5G
 
 # setup-conan: global.conf + the `ci` profile + the xrplf remote at index 0.
 RUN cat conan/global.conf >> "$(conan config home)/global.conf" && \
@@ -73,7 +73,7 @@ RUN mkdir -p .build && cd .build && \
       --settings:all build_type=Release \
       --conf:all tools.build:jobs="$(nproc)"
 
-# Compile xrpld. Parallelism is memory-capped: rippled TUs need ~3 GB each and the build
+# Compile xrpld. Parallelism is memory-capped: xrpld TUs need ~3 GB each and the build
 # machines are *-highcpu (1 GB/core), so full nproc OOM-kills cc1plus.
 RUN cd .build && \
     if [ "$FORCE_SUPPORTED" = "ON" ]; then \

@@ -12,7 +12,8 @@ XRPLD = KINDS["xrpld"]
 
 
 def test_for_base_maps_rippled_and_xrpld_forks():
-    assert for_base("XRPLF/rippled") is XRPLD
+    assert for_base("XRPLF/xrpld") is XRPLD
+    assert for_base("Transia-RnD/rippled") is XRPLD
     assert for_base("Transia-RnD/xrpld-cp-private") is XRPLD
 
 
@@ -28,15 +29,15 @@ def test_for_name_unknown_kind_is_conf_error():
 
 def test_for_config_kind_header_wins_over_base():
     assert for_config(parse_config_text("kind xrpld\nbase XRPLF/xrpl-py main\n")) is XRPLD
-    assert for_config(parse_config_text("base XRPLF/rippled develop\n")) is XRPLD
+    assert for_config(parse_config_text("base XRPLF/xrpld develop\n")) is XRPLD
 
 
 def test_xrpld_options_default_and_normalise():
     assert XRPLD.validate_options({}) == {"force_supported": "OFF"}
     out = XRPLD.validate_options({"force_supported": "ON",
-                                  "datagram": "https://github.com/XRPLF/rippled/tree/dangell7/datagram"})
-    assert out == {"force_supported": "ON", "datagram": "XRPLF/rippled@dangell7/datagram"}
-    assert XRPLD.validate_options({"datagram": "XRPLF/rippled"})["datagram"] == "XRPLF/rippled@datagram"
+                                  "datagram": "https://github.com/XRPLF/xrpld/tree/dangell7/datagram"})
+    assert out == {"force_supported": "ON", "datagram": "XRPLF/xrpld@dangell7/datagram"}
+    assert XRPLD.validate_options({"datagram": "XRPLF/xrpld"})["datagram"] == "XRPLF/xrpld@datagram"
     assert XRPLD.validate_options({"version": "3.4.1+6c4808fd"}) == {"force_supported": "OFF",
                                                                    "version": "3.4.1+6c4808fd"}
     with pytest.raises(ConfError, match="semantic version"):
@@ -48,7 +49,7 @@ def test_xrpld_symbols_option_and_tag_suffix():
     opts = XRPLD.validate_options({"symbols": "ON"})
     assert opts == {"force_supported": "OFF", "symbols": "ON"}
     assert XRPLD.image_suffix(opts) == "-sym"
-    assert XRPLD.image_suffix({"datagram": "XRPLF/rippled@datagram", "symbols": "ON"}) == "-dg-sym"
+    assert XRPLD.image_suffix({"datagram": "XRPLF/xrpld@datagram", "symbols": "ON"}) == "-dg-sym"
     assert XRPLD.image_suffix({"force_supported": "OFF"}) == ""
     with pytest.raises(ConfError, match="symbols must be ON or OFF"):
         XRPLD.validate_options({"symbols": "yes"})

@@ -1,4 +1,4 @@
-"""The xrpld kind: rippled trees, the registry merge driver, Cloud Build."""
+"""The xrpld kind: xrpld trees, the registry merge driver, Cloud Build."""
 
 from __future__ import annotations
 

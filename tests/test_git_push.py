@@ -159,12 +159,12 @@ class TestPush:
             _completed(stdout="abc123\trefs/heads/fix/ci\n"),  # git ls-remote
             _completed(),  # git push
         ]
-        git_push.push("/w", "XRPLF", "rippled", "fix/ci", force=True)
+        git_push.push("/w", "XRPLF", "xrpld", "fix/ci", force=True)
 
         cmd = mock_run.call_args.args[0]
         assert cmd[:3] == ["git", "push", "--force-with-lease=refs/heads/fix/ci:abc123"]
         assert cmd[-1] == "HEAD:refs/heads/fix/ci"
-        assert "https://x-access-token:secret-pat@github.com/XRPLF/rippled.git" in cmd
+        assert "https://x-access-token:secret-pat@github.com/XRPLF/xrpld.git" in cmd
 
     @patch("multibranch_builder.git_push._run")
     def test_lease_on_missing_branch_requires_absence(self, mock_run, identity):

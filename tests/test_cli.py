@@ -9,10 +9,10 @@ from multibranch_builder import cli
 from multibranch_builder.compose import BranchOutcome, Manifest
 
 CONF = """\
-base XRPLF/rippled develop
+base XRPLF/xrpld develop
 target Transia-RnD/rippled alphanet
-XRPLF/rippled xrplf/smart-contracts
-XRPLF/rippled dangell7/subscriptions
+XRPLF/xrpld xrplf/smart-contracts
+XRPLF/xrpld dangell7/subscriptions
 """
 
 
@@ -21,18 +21,18 @@ def test_compose_dry_run_prints_plan_without_cloning(tmp_path, capsys):
     conf.write_text(CONF)
     with patch("multibranch_builder.cli.compose") as mock_compose:
         rc = cli.main(["compose", "--conf", str(conf), "--workdir", str(tmp_path / "w"), "--dry-run",
-                       "--set", "datagram=XRPLF/rippled@dangell7/datagram"])
+                       "--set", "datagram=XRPLF/xrpld@dangell7/datagram"])
     assert rc == 0
     mock_compose.assert_not_called()
     out = capsys.readouterr().out
     assert out.splitlines() == [
         "kind    xrpld",
-        "base    XRPLF/rippled@develop",
-        "merge  1 XRPLF/rippled@dangell7/datagram  (option)",
-        "merge  2 XRPLF/rippled@xrplf/smart-contracts",
-        "merge  3 XRPLF/rippled@dangell7/subscriptions",
+        "base    XRPLF/xrpld@develop",
+        "merge  1 XRPLF/xrpld@dangell7/datagram  (option)",
+        "merge  2 XRPLF/xrpld@xrplf/smart-contracts",
+        "merge  3 XRPLF/xrpld@dangell7/subscriptions",
         "target  Transia-RnD/rippled@alphanet",
-        "options datagram=XRPLF/rippled@dangell7/datagram force_supported=OFF",
+        "options datagram=XRPLF/xrpld@dangell7/datagram force_supported=OFF",
     ]
     assert not (tmp_path / "w").exists()
 
@@ -55,21 +55,21 @@ def test_compose_conf_excludes_src(tmp_path):
     conf = tmp_path / "c"
     conf.write_text(CONF)
     with pytest.raises(SystemExit, match="excludes"):
-        cli.main(["compose", "--conf", str(conf), "--src", "https://github.com/XRPLF/rippled", "--workdir", "w"])
+        cli.main(["compose", "--conf", str(conf), "--src", "https://github.com/XRPLF/xrpld", "--workdir", "w"])
 
 
 def test_compose_src_takes_the_kinds_default_branch(capsys):
-    cli.main(["compose", "--src", "https://github.com/XRPLF/rippled", "--features", "XRPLF/rippled@f",
+    cli.main(["compose", "--src", "https://github.com/XRPLF/xrpld", "--features", "XRPLF/xrpld@f",
               "--workdir", "w", "--dry-run"])
     lines = capsys.readouterr().out.splitlines()
-    assert lines[1] == "base    XRPLF/rippled@develop"
-    assert lines[2] == "merge  1 XRPLF/rippled@f"
+    assert lines[1] == "base    XRPLF/xrpld@develop"
+    assert lines[2] == "merge  1 XRPLF/xrpld@f"
 
 
 def _files(tmp_path, status="SUCCESS", outcome="merged", target="Transia-RnD/rippled@alphanet",
            built="c" * 40):
-    manifest = Manifest(base="XRPLF/rippled@develop", base_sha="b" * 40,
-                        branches=[BranchOutcome("XRPLF/rippled", "x", "d" * 40, outcome)],
+    manifest = Manifest(base="XRPLF/xrpld@develop", base_sha="b" * 40,
+                        branches=[BranchOutcome("XRPLF/xrpld", "x", "d" * 40, outcome)],
                         composed_sha="c" * 40, target=target)
     manifest.write(tmp_path)
     (tmp_path / "build.json").write_text(json.dumps({"status": status, "image": "img", "composed_sha": built}))
@@ -120,7 +120,7 @@ def test_push_signs_commits_trailer_and_force_pushes_with_lease(mock_gp, tmp_pat
     mock_gp.setup_signing.assert_called_once_with(str(tmp_path / "rippled"))
     tree, message = mock_gp.commit_all.call_args.args
     assert mock_gp.commit_all.call_args.kwargs == {"include_untracked": False, "allow_empty": True}
-    assert message.startswith("compose: alphanet from XRPLF/rippled@develop @ bbbbbbbb (1 branches)\n\n")
+    assert message.startswith("compose: alphanet from XRPLF/xrpld@develop @ bbbbbbbb (1 branches)\n\n")
     assert message.endswith(manifest.trailer())
     mock_gp.push.assert_called_once_with(str(tmp_path / "rippled"), "Transia-RnD", "rippled", "alphanet", force=True,
                                          operator=False)
@@ -154,7 +154,7 @@ def test_manifest_prints_trailer(tmp_path, capsys):
     cli.main(["manifest", str(tmp_path), "--markdown"])
     out = capsys.readouterr().out
     assert "**kind** `xrpld`" in out
-    assert "| XRPLF/rippled | x |" in out
+    assert "| XRPLF/xrpld | x |" in out
 
 
 def test_kinds_lists_xrpld(capsys):
